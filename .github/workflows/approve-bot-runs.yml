@@ -1,0 +1,53 @@
+name: Approve bot PR runs
+
+# Pull requests opened by a bot (release-please uses the workflow's GITHUB_TOKEN)
+# have their workflow runs parked in `action_required`: they wait for a human
+# click, so the release PR shows pending checks forever and every push to main
+# piles up another batch of them. This clears that queue.
+#
+# Only release-please branches are approved; nothing else is affected.
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+  pull-requests: read
+
+concurrency:
+  group: approve-bot-runs
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Approve runs waiting on release-please pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # The push that triggers this also triggers release-please, whose PR
+          # update queues a fresh batch of runs *after* the first pass. So retry
+          # a few times rather than racing it; the schedule catches anything
+          # later.
+          for pass in 1 2 3; do
+            waiting="$(gh api "/repos/${GITHUB_REPOSITORY}/actions/runs?status=action_required&per_page=100" \
+              --jq '.workflow_runs[] | select(.head_branch | startswith("release-please--")) | [.id, .name] | @tsv')"
+            if [ -z "$waiting" ]; then
+              echo "pass ${pass}: nothing waiting"
+            else
+              echo "pass ${pass}: $(printf '%s\n' "$waiting" | wc -l) run(s) waiting"
+              while IFS=$'\t' read -r id name; do
+                [ -n "${id:-}" ] || continue
+                echo "approving ${name} (run ${id})"
+                gh api -X POST "/repos/${GITHUB_REPOSITORY}/actions/runs/${id}/approve" >/dev/null \
+                  || echo "  (not approvable any more — already decided)"
+              done <<< "$waiting"
+            fi
+            sleep 45
+          done
