@@ -9,6 +9,10 @@ updates:
           # obsidian pins this exact peer (@codemirror/view 6.43.13), so any bump
           # breaks `npm ci` with ERESOLVE. Bump only together with obsidian.
           - dependency-name: "@codemirror/view"
+          # typescript-eslint's peer range is >=4.8.4 <6.1.0, so a major typescript
+          # bump cannot install. Minor and patch updates are still allowed.
+          - dependency-name: "typescript"
+            update-types: ["version-update:semver-major"]
       groups:
           dependencies:
               patterns:
