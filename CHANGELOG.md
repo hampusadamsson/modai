@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.1](https://github.com/hampusadamsson/modai/compare/3.3.0...3.3.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** resolve peer conflicts, drop unused eslint config package ([#30](https://github.com/hampusadamsson/modai/issues/30)) ([777e974](https://github.com/hampusadamsson/modai/commit/777e974687e5073bf7985083a5ad5eb7536cc44c))
+
 ## [3.3.0](https://github.com/hampusadamsson/modai/compare/3.2.0...3.3.0) (2026-09-25)
 
 
